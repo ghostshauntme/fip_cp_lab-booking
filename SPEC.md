@@ -26,9 +26,11 @@ The local application is implemented. The Exercise 1 transport and the live depl
 - Store secrets in environment settings and keep them out of source, Git history, browser assets, and logs.
 - Proposed booking policy for review. Use fixed one-hour slots starting at 09:00 through 16:00 in `Europe/Sofia` on weekdays. Offer future starts only. The user can always ignore the suggestion and book manually.
 
-## Architecture note
+## Architecture
 
-One Express app serves static HTML/CSS/JS and a JSON REST API on the same origin. Browser modules call HTTP routes. Express routes and the Exercise 1 MCP adapter both call application services. Services enforce booking rules and permissions and use a small SQL module with a shared pool per process. The suggestion service calls an injected Gemini client. Run MCP as a separate local process from the same codebase against the same database as the web service.
+- One Express app serves static HTML/CSS/JS and a JSON REST API on the same origin. The browser sends bookings from `public/labs.js` to `src/routes/bookings.js`.
+- The route resolves the caller's session and calls `src/services/bookings.js`. The service validates the request and hands it to `src/db/bookings.js`. PostgreSQL inserts the row or rejects a conflicting slot. The result flows back through the same route.
+- The Exercise 1 MCP adapter will call the same application services as HTTP. Run it as a separate local process from the same codebase against the same database as the web service. The suggestion service calls an injected Gemini client.
 
 | Table | Purpose and constraints |
 | --- | --- |

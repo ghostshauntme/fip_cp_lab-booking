@@ -9,6 +9,7 @@ let suggestionRequest = 0;
 
 byId('date').value = isoDate.format(new Date());
 byId('date').min = byId('date').value;
+show('privacy', 'Your request and available slots are sent to Google Gemini when configured. Leave out personal details.');
 
 async function api(path, method = 'GET', body) {
   const options = { method };
