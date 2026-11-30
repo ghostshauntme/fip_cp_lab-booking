@@ -28,6 +28,12 @@ function validToken(token) {
 }
 
 export function createAuth(queries) {
+  async function issueSession(userId) {
+    const token = randomBytes(32).toString('hex');
+    await queries.insertSession(sessionHash(token), userId, new Date(Date.now() + sessionDurationMs));
+    return { token, sessionDurationMs };
+  }
+
   return {
     async signIn(emailInput, password) {
       const email = normalizeEmail(emailInput);
@@ -38,9 +44,14 @@ export function createAuth(queries) {
       const [salt, expected] = (user?.password_hash ?? dummyHash).split(':');
       const actual = await deriveKey(password, salt, 64);
       if (!timingSafeEqual(actual, Buffer.from(expected, 'hex')) || !user?.password_hash) return null;
-      const token = randomBytes(32).toString('hex');
-      await queries.insertSession(sessionHash(token), user.id, new Date(Date.now() + sessionDurationMs));
-      return { token, sessionDurationMs };
+      return issueSession(user.id);
+    },
+    async signInWithGoogle(identity) {
+      const email = normalizeEmail(identity?.email);
+      if (identity?.email_verified !== true || !validEmail(email)
+        || typeof identity.sub !== 'string' || !identity.sub) return null;
+      const user = await queries.linkGoogle(email, identity.sub);
+      return user ? issueSession(user.id) : null;
     },
     async getSession(token) {
       return validToken(token) ? queries.findSession(sessionHash(token)) : null;

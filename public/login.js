@@ -25,3 +25,13 @@ form.addEventListener('submit', async event => {
     button.disabled = false;
   }
 });
+
+if (new URLSearchParams(location.search).has('google')) {
+  status.textContent = 'Google sign-in could not be completed. Try again or use your password.';
+}
+
+fetch('/api/auth/options').then(response => response.json()).then(options => {
+  document.querySelector('#google').hidden = !options.google;
+}).catch(() => {
+  // Password sign-in remains available.
+});

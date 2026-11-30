@@ -3,17 +3,28 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { createQueries } from './db/queries.js';
+import { bookingQueries } from './db/bookings.js';
+import { createBookingService, ServiceError } from './services/bookings.js';
+import { registerBookingRoutes } from './routes/bookings.js';
+import { registerGoogleRoutes } from './routes/google.js';
+import { createSuggestionService } from './services/suggestions.js';
 import { createAuth } from './services/auth.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const viewsDir = fileURLToPath(new URL('../views/', import.meta.url));
 const sessionCookie = 'lab_session';
 
-export function createApp(pool, { production = false } = {}) {
+export function createApp(pool, { production = false, google = null, chooseSlot = null } = {}) {
   const app = express();
   const queries = createQueries(pool);
   const auth = createAuth(queries);
+  const getSession = request => auth.getSession(request.cookies[sessionCookie]);
+  const bookings = createBookingService(bookingQueries(pool));
   const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: production, path: '/' };
+  async function sendSession(request, response, session) {
+    await auth.signOut(request.cookies[sessionCookie]);
+    response.cookie(sessionCookie, session.token, { ...cookieOptions, maxAge: session.sessionDurationMs });
+  }
   if (production) app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(cookieParser());
@@ -23,6 +34,7 @@ export function createApp(pool, { production = false } = {}) {
     next();
   });
 
+  app.get('/health', (request, response) => response.json({ status: 'ok' }));
   app.get('/', (request, response) => response.redirect('/labs'));
   app.get('/login', (request, response) => response.sendFile(viewsDir + 'login.html'));
   app.get('/labs', async (request, response) => {
@@ -41,6 +53,7 @@ export function createApp(pool, { production = false } = {}) {
   const signInLimit = rateLimit({
     windowMs: 60_000,
     limit: 10,
+    skipSuccessfulRequests: true,
     message: { message: 'Too many sign-in attempts. Try again in a minute.' }
   });
 
@@ -48,15 +61,19 @@ export function createApp(pool, { production = false } = {}) {
     const { email, password } = request.body ?? {};
     const session = await auth.signIn(email, password);
     if (!session) return response.status(401).json({ message: 'The email or password is incorrect.' });
-    await auth.signOut(request.cookies[sessionCookie]);
-    return response.cookie(sessionCookie, session.token, {
-      ...cookieOptions, maxAge: session.sessionDurationMs
-    }).status(204).end();
+    await sendSession(request, response, session);
+    return response.status(204).end();
   });
 
   app.delete('/api/session', async (request, response) => {
     await auth.signOut(request.cookies[sessionCookie]);
     return response.clearCookie(sessionCookie, cookieOptions).status(204).end();
+  });
+
+  app.get('/api/session', async (request, response) => {
+    const session = await getSession(request);
+    if (!session) return response.status(401).json({ message: 'Please sign in first.' });
+    return response.json({ role: session.role });
   });
 
   app.get('/api/labs', async (request, response) => {
@@ -65,7 +82,16 @@ export function createApp(pool, { production = false } = {}) {
     return response.json(await queries.listLabs());
   });
 
+  registerGoogleRoutes(app, google, auth, cookieOptions, sendSession);
+  const suggestSlot = createSuggestionService(bookings, chooseSlot);
+  app.post('/api/suggestions', requireJson, json, async (request, response) => {
+    response.json(await suggestSlot(await getSession(request), request.body));
+  });
+
+  registerBookingRoutes(app, bookings, getSession, requireJson, json);
+
   app.use((error, request, response, next) => {
+    if (error instanceof ServiceError) return response.status(error.status).json({ message: error.message });
     if (response.headersSent) return next(error);
     if (error.type === 'entity.parse.failed') {
       return response.status(400).json({ message: 'The request contains invalid JSON.' });

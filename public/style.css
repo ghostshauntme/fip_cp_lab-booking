@@ -42,3 +42,17 @@ button { background: var(--accent); color: var(--surface); cursor: pointer; }
 button:disabled { cursor: wait; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 li + li { margin-top: var(--space-small); }
+
+nav { display: flex; flex-wrap: wrap; gap: var(--space); }
+a { color: var(--accent); }
+section { margin-top: var(--space-large); border-top: 1px solid var(--line); }
+section form + form { margin-top: var(--space); }
+select, textarea {
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-small);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font: inherit;
+}
+li button { margin-inline-start: var(--space-small); }
