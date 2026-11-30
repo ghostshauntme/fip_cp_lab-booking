@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Labs | Lab Booking</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/labs.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Laboratories</h1>
+      <button id="logout" type="button">Sign out</button>
+    </header>
+    <nav aria-label="Booking sections">
+      <a href="#availability">Availability</a>
+      <a href="#my-bookings">My bookings</a>
+      <a id="staff-link" href="#staff" hidden>Staff</a>
+    </nav>
+    <p id="status" role="status">Loading labs…</p>
+    <ul id="labs" aria-label="University laboratories"></ul>
+
+    <section id="availability">
+      <h2>Find a free slot</h2>
+      <form id="availability-form">
+        <label for="lab">Laboratory</label>
+        <select id="lab" name="labId" required></select>
+        <label for="date">Date in Sofia</label>
+        <input id="date" name="date" type="date" required>
+        <button>Show slots</button>
+      </form>
+      <p id="slot-status" role="status">Choose a lab and date to see its slots.</p>
+      <ul id="slots"></ul>
+
+      <form id="suggestion-form">
+        <label for="request">What time would suit you?</label>
+        <p id="privacy">Your request and available slots may be sent to a model provider. Leave out personal details.</p>
+        <textarea id="request" name="request" maxlength="240" rows="2" required aria-describedby="privacy"></textarea>
+        <button>Suggest a slot</button>
+      </form>
+      <p id="suggestion-status" role="status"></p>
+      <ul id="suggestions"></ul>
+    </section>
+
+    <section id="my-bookings">
+      <h2>My bookings</h2>
+      <p id="booking-status" role="status">Loading bookings…</p>
+      <ul id="bookings"></ul>
+    </section>
+
+    <section id="staff" hidden>
+      <h2>Lab staff</h2>
+      <form id="lab-form">
+        <label for="name">Lab name</label>
+        <input id="name" name="name" maxlength="120" required>
+        <label for="location">Location</label>
+        <input id="location" name="location" maxlength="120" required>
+        <button>Add lab</button>
+      </form>
+      <form id="workstation-form">
+        <label for="workstation-lab">Laboratory</label>
+        <select id="workstation-lab" name="labId" required></select>
+        <label for="label">Workstation label</label>
+        <input id="label" name="label" maxlength="120" required>
+        <button>Add workstation</button>
+      </form>
+      <p id="inventory-status" role="status"></p>
+      <h3>All bookings</h3>
+      <p id="staff-status" role="status">Loading bookings…</p>
+      <ul id="staff-bookings"></ul>
+    </section>
+  </main>
+</body>
+</html>
