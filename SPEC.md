@@ -4,7 +4,7 @@
 
 Lab booking.
 
-Slice 1 is implemented for the student's review. Later features remain planned.
+The local application is implemented. The Exercise 1 transport and the live deployment require external setup.
 
 ## Goals
 
@@ -61,7 +61,7 @@ Use 400 for invalid fields, 401 for a missing or expired session, 403 for denied
 
 ## The model feature
 
-- **Model:** Google Gemini, with a configurable Flash text model. Flash fits the narrow task of picking one entry from a small candidate list. Select the available model ID and record its dated list pricing during implementation.
+- **Model:** Google Gemini 2.5 Flash-Lite (`gemini-2.5-flash-lite`), configurable through `GEMINI_MODEL`. Flash-Lite fits the narrow task of picking one entry from a small candidate list. See READINESS.md for the dated list-price estimate.
 - **Input:** A short request explicitly submitted by the user and a bounded list of available slot IDs, times and workstation labels for the chosen lab and date. Tell the user the text is sent to Google and ask them to omit personal details. Send no account details, tokens, or other users' booking records. Keep prompts out of logs.
 - **Output:** At most one suggested slot. Parse and validate the returned ID against the supplied candidates, then verify the slot is still available. Render trusted application data and require a separate booking action.
 - **When it fails:** Abort the provider call after five seconds. For missing configuration, throttling, provider errors or invalid output, show a readable explanation and offer the earliest still-free candidate if one exists. If no slot is free, show an empty result without calling Gemini.
@@ -83,9 +83,9 @@ Use an ordinary student session token supplied through `MCP_SESSION_TOKEN`. Reso
 
 ## UI
 
-Use four views with native forms and buttons. Sign-in handles the initial form, submission, readable failures and success before navigation. The availability view shows lab and date controls, free slots and suggestions. My Bookings shows owned reservations and cancellation. The staff view shows inventory forms and the booking overview. Each view explicitly handles loading, empty, error and success states.
+Use a sign-in page and an authenticated workspace with availability, bookings, and staff sections. Use native forms and buttons. Sign-in handles the initial form, submission, readable failures and success before navigation. The availability view shows lab and date controls, free slots and suggestions. My Bookings shows owned reservations and cancellation. The staff view shows inventory forms and the booking overview. Each view explicitly handles loading, empty, error and success states.
 
-CSS custom properties define colour, spacing, type and radius. Check 380, 768 and 1280 px without horizontal overflow. Provide visible keyboard focus and announced asynchronous updates. Measure text contrast with the Chrome DevTools contrast checker and require 4.5:1 or more. Show pending, failed and fallback results for suggestions.
+CSS custom properties define colour, spacing, type and radius. Check 380, 768 and 1280 px without horizontal overflow. Provide visible keyboard focus and announced asynchronous updates. Measure text contrast with a Chromium test that evaluates WCAG relative luminance using computed foreground and background colors and require 4.5:1 or more. Show pending, failed and fallback results for suggestions.
 
 ## Acceptance criteria
 
@@ -113,7 +113,7 @@ CSS custom properties define colour, spacing, type and radius. Check 380, 768 an
 
 ## Traceability
 
-Prefix test titles with the exact criterion ID. Slice 1 tests are in `test/slice.test.js`. The rest of the evidence is planned. Use PostgreSQL integration tests for data, auth and HTTP, fake Gemini clients for suggestion tests, protocol tests for MCP, and browser tests for the UI. Keep a targeted live smoke test for AC-15.
+Prefix test titles with the exact criterion ID. Slice 1 tests are in `test/slice.test.js`. Provider calls use fakes in automated tests. The live smoke test requires a deployed application. Use PostgreSQL integration tests for data, auth and HTTP, fake Gemini clients for suggestion tests, protocol tests for MCP, and browser tests for the UI. Keep a targeted live smoke test for AC-15.
 
 | Criteria | Planned tests |
 | --- | --- |
@@ -129,7 +129,7 @@ Prefix test titles with the exact criterion ID. Slice 1 tests are in `test/slice
 
 ## Spec vs result
 
-Slice 1 passes AC-6 and AC-16 through AC-18 against a local PostgreSQL instance. A Chromium smoke check confirmed login, a readable sign-in error, both seeded labs, and logout. The student review, course self-check, and later slices are pending.
+Local PostgreSQL and Chromium tests cover sign-in, bookings, staff inventory, suggestion fallback, and the MCP tool handler. The browser uses one authenticated workspace with availability, bookings and staff sections. Pending evidence includes the Exercise 1 protocol transport and live deployments of Google OAuth and Gemini.
 
 ## Implementation plan
 

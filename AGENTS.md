@@ -2,11 +2,11 @@
 
 ## Read first
 
-Read `SPEC.md` and inspect the working tree. The student approved Slice 1. Confirm the scope with the student before starting later slices. The student owns the final scope, non-goals, acceptance criteria and verification. Work one approved slice at a time and use the agreed AC identifiers.
+Read `SPEC.md` and inspect the working tree. The student approved implementation of the project. The student owns the final scope, non-goals, acceptance criteria and verification. Work one approved slice at a time and use the agreed AC identifiers.
 
 ## Commands
 
-Run these commands from the repository root. The smoke test, MCP entry point, and course self-check are planned and depend on later work.
+Run these commands from the repository root. The MCP server entry point depends on receiving the Exercise 1 code.
 
 | Command | Purpose |
 | --- | --- |
@@ -22,6 +22,10 @@ Run these commands from the repository root. The smoke test, MCP entry point, an
 
 Use `DATABASE_URL` and `TEST_DATABASE_URL` for separate databases. Document `PORT`, `APP_BASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL`, and `MCP_SESSION_TOKEN` in the environment example when implemented. Add harmless placeholders for any actual seed or smoke-test credentials. Keep local secrets untracked and configure production values on Render.
 
+## Conventions
+
+Use ECMAScript modules, parameterized SQL, and stable AC IDs.
+
 ## Layers
 
 - `views/` contains HTML pages and `public/` contains CSS and browser JavaScript. Use native forms, accessible states and Fetch.
@@ -32,9 +36,13 @@ Use `DATABASE_URL` and `TEST_DATABASE_URL` for separate databases. Document `POR
 - Adapt the student's Exercise 1 server for the MCP entry point after reading its code. Keep protocol details outside business services.
 - `test/` contains criterion-linked tests. Exercise failure paths and assert observable outcomes.
 
+## The MCP server
+
+Connect the Exercise 1 protocol loop to the tool catalog and handler in `src/mcp/tools.js`. Reuse the web services and authorize each call as the token owner.
+
 ## Always ask before
 
-- Starting a later slice, changing the approved scope, adding major dependencies, or changing the approved data model, permissions, or what goes to Gemini.
+- Changing the approved scope, adding major dependencies, or changing the approved data model, permissions, or what goes to Gemini.
 - Changing acceptance criteria after implementation starts. Show the observed mismatch and let the student decide whether the spec or implementation changes.
 - Performing destructive database actions or publishing, submitting or deploying project work without authorization.
 
