@@ -24,7 +24,7 @@ Google OAuth state binds the callback to the browser. PKCE binds the code exchan
 
 Gemini selects an ID from a bounded candidate list. Only trusted application data is rendered, and a second availability query checks the selected slot. The five-second timer aborts a slow request. Fake providers make failure cases reproducible. Open src/services/suggestions.js and test/suggestions.test.js.
 
-MCP discovers tools and describes their arguments. The tool handler resolves an ordinary student session and delegates to the same services as the website. A tool-level refusal belongs in a tool result. Invalid protocol messages are handled by the Exercise 1 transport once integrated. Open src/mcp/tools.js and the Exercise 1 transport when supplied.
+MCP discovers tools and describes their arguments. The tool handler resolves an ordinary student session and delegates to the same services as the website. A tool-level refusal belongs in a tool result. Invalid protocol messages are handled by the adapted Exercise 1 transport. Open src/mcp/tools.js and mcp-server/server.js.
 
 ## Tests and deployment
 
@@ -36,4 +36,4 @@ The Dockerfile builds one Node image. Render builds and runs the web process. Ne
 
 Fixed one-hour slots let PostgreSQL enforce uniqueness directly. Arbitrary intervals would require an overlap rule and complicate concurrency. This project serves one HTML workspace using native controls. A UI framework would add a second state model for a small number of pages.
 
-The most important pending evidence is the live Render deployment and real provider sign-in. Next is integration with the student's Exercise 1 transport. Last is the partner review and the verified fixes derived from it.
+The most important pending evidence is the live Render deployment and real provider sign-in. Next is verifying the MCP client on the defense machine. Last is the partner review and the verified fixes derived from it.

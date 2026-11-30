@@ -39,10 +39,10 @@ as a test user. Set `GEMINI_API_KEY` and a Flash model available to your account
 in `GEMINI_MODEL`. With either value missing, the suggestion uses the local
 fallback.
 
-The MCP tool catalog and handler are in `src/mcp/tools.js`. The Exercise 1
-transport still needs to call the catalog for discovery and the handler for
-tool calls. Pass an ordinary student session as `MCP_SESSION_TOKEN` and never
-commit it.
+Run the adapted Exercise 1 MCP server with `npm run --silent mcp`.
+The original lecture tools are still available. The five booking tools require a
+valid student session token in `MCP_SESSION_TOKEN` and use the same services as
+the web API. See [MCP setup and verification](mcp-server/README.md).
 
 ## Render
 

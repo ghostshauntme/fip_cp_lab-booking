@@ -4,7 +4,7 @@
 
 Lab booking.
 
-The local application is implemented. The Exercise 1 transport and the live deployment require external setup.
+The local application is implemented. The live deployment requires external setup.
 
 ## Goals
 
@@ -30,7 +30,7 @@ The local application is implemented. The Exercise 1 transport and the live depl
 
 - One Express app serves static HTML/CSS/JS and a JSON REST API on the same origin. The browser sends bookings from `public/labs.js` to `src/routes/bookings.js`.
 - The route resolves the caller's session and calls `src/services/bookings.js`. The service validates the request and hands it to `src/db/bookings.js`. PostgreSQL inserts the row or rejects a conflicting slot. The result flows back through the same route.
-- The Exercise 1 MCP adapter will call the same application services as HTTP. Run it as a separate local process from the same codebase against the same database as the web service. The suggestion service calls an injected Gemini client.
+- The Exercise 1 MCP adapter calls the same application services as HTTP. Run it as a separate local process from the same codebase against the same database as the web service. The suggestion service calls an injected Gemini client.
 
 | Table | Purpose and constraints |
 | --- | --- |
@@ -71,7 +71,7 @@ Use 400 for invalid fields, 401 for a missing or expired session, 403 for denied
 
 ## MCP tools
 
-Reuse the protocol loop and transport from the student's Exercise 1 when supplied. Adapt its two original tool entries to project data and add at least three operations. The mapping of original entries is provisional until their code is reviewed. The following five tools are the proposed complete project surface.
+The server reuses the student's Exercise 1 JSON-RPC loop. It retains the two original read-only lecture tools and adds five authenticated project tools.
 
 | Tool | Description | Matching service used by HTTP |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Reuse the protocol loop and transport from the student's Exercise 1 when supplie
 | `cancel_booking` | Cancel a booking owned by the current signed-in user. | `cancelBooking` |
 | `suggest_slot` | Suggest one free slot from a lab and date using a short request. | `suggestSlot` |
 
-Use an ordinary student session token supplied through `MCP_SESSION_TOKEN`. Resolve and check the session for every call and expose only the listed student tools. Business failures are MCP tool errors. Invalid protocol requests receive protocol errors.
+Use an ordinary student session token supplied through `MCP_SESSION_TOKEN`. Resolve and check the session for every call and authorize access to the listed booking tools. Business failures are MCP tool errors. Invalid protocol requests receive protocol errors.
 
 ## UI
 
@@ -131,7 +131,7 @@ Prefix test titles with the exact criterion ID. Slice 1 tests are in `test/slice
 
 ## Spec vs result
 
-Local PostgreSQL and Chromium tests cover sign-in, bookings, staff inventory, suggestion fallback, and the MCP tool handler. The browser uses one authenticated workspace with availability, bookings and staff sections. Pending evidence includes the Exercise 1 protocol transport and live deployments of Google OAuth and Gemini.
+Local PostgreSQL and Chromium tests cover sign-in, bookings, staff inventory, suggestion fallback, and the MCP tool handler. The browser uses one authenticated workspace with availability, bookings and staff sections. The Exercise 1 protocol transport is covered by a stdio integration test. Live Google OAuth and Gemini checks remain pending.
 
 ## Implementation plan
 

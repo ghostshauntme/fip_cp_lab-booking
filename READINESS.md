@@ -16,7 +16,7 @@ Pending Render and Neon setup. Run `npm run test:smoke` with the deployed URL an
 | GEMINI_API_KEY, GEMINI_MODEL | Suggestions and model ID | Render environment, key kept private |
 | SEED_EMAIL, SEED_PASSWORD, SEED_ROLE | One-time account provisioning | Private operator environment |
 | SMOKE_URL, SMOKE_EMAIL, SMOKE_PASSWORD | Live test target and account | Private operator environment |
-| MCP_SESSION_TOKEN | Ordinary student session for MCP | Private local environment after transport integration |
+| MCP_SESSION_TOKEN | Ordinary student session for MCP | Private local environment |
 | CHROMIUM_EXECUTABLE | Optional installed browser location | Test environment |
 
 ## When things fail
@@ -43,10 +43,10 @@ On 30 November 2026, the standard paid rate for Gemini 2.5 Flash-Lite was USD 0.
 
 ## MCP
 
-The five tool handlers use the same services as HTTP. A valid student token is required on every call, and a student cannot cancel another user's booking. The required Exercise 1 handshake and transport are pending.
+The five tool handlers use the same services as HTTP. A valid student token is required on every call, and a student cannot cancel another user's booking. How I checked: ran the course protocol checker and a PostgreSQL-backed test through the stdio process.
 
 ## Ranked gaps
 
 1. GitHub rejected the push. Deployment and live tests require repository write access and Render, Neon and provider configuration.
-2. The student needs to supply Exercise 1 for the MCP transport and protocol checks.
+2. The MCP client configuration should be verified on the defense machine.
 3. Exercise 5 needs a partner review and evidence of the resulting fixes.

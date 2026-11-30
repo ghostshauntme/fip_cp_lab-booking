@@ -6,7 +6,7 @@ Read `SPEC.md` and inspect the working tree. The student approved implementation
 
 ## Commands
 
-Run these commands from the repository root. The MCP server entry point depends on receiving the Exercise 1 code.
+Run these commands from the repository root. Use `npm run --silent mcp` for MCP clients so stdout carries only JSON-RPC.
 
 | Command | Purpose |
 | --- | --- |
@@ -38,7 +38,7 @@ Use ECMAScript modules, parameterized SQL, and stable AC IDs.
 
 ## The MCP server
 
-Connect the Exercise 1 protocol loop to the tool catalog and handler in `src/mcp/tools.js`. Reuse the web services and authorize each call as the token owner.
+The Exercise 1 protocol loop uses the tool catalog and handler in `src/mcp/tools.js`. Reuse the web services and authorize each call as the token owner.
 
 ## Always ask before
 

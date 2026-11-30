@@ -409,3 +409,47 @@ test('The migration, seed and start commands work against a fresh database schem
     await admin.query('DROP SCHEMA ' + demo + ' CASCADE');
   }
 });
+
+test('AC-11 The Exercise 1 process serves booking tools over JSON-RPC stdio', async () => {
+  const loggedIn = await accountHeaders();
+  const inputs = [
+    { id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } },
+    { method: 'notifications/initialized' },
+    { id: 2, method: 'tools/list' },
+    { id: 3, method: 'tools/call', params: { name: 'list_free_slots', arguments: { labId: 1, date } } },
+    { id: 4, method: 'tools/call', params: { name: 'not_a_tool' } },
+    { id: 5, method: 'tools/call', params: { name: 'suggest_slot', arguments: { labId: 1, date, request: 'Morning' } } },
+    { id: 6, method: 'tools/call', params: { name: 'find_lecture', arguments: { number: 5 } } },
+    { id: 7, method: 'tools/call', params: { name: 'search_lectures', arguments: { keyword: 'REST' } } },
+    { id: 8, method: 'tools/call', params: { name: 'find_lecture', arguments: { number: 99 } } },
+    { id: 9, method: 'not_a_method' }
+  ];
+  const child = spawn(process.execPath, ['mcp-server/server.js'], {
+    env: {
+      ...process.env,
+      DATABASE_URL: connectionString,
+      PGOPTIONS: '-c search_path=' + schema,
+      MCP_SESSION_TOKEN: loggedIn.Cookie.split('=')[1],
+      GEMINI_API_KEY: ''
+    },
+    stdio: ['pipe', 'pipe', 'inherit']
+  });
+  const closed = once(child, 'close');
+  child.stdin.end(inputs.map(message => JSON.stringify({ jsonrpc: '2.0', ...message })).join('\n') + '\n{\n');
+  let output = '';
+  for await (const chunk of child.stdout) output += chunk;
+  assert.deepEqual(await closed, [0, null]);
+  const replies = output.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(replies.map(reply => reply.id), [1, 2, 3, 4, 5, 6, 7, 8, 9, null]);
+  assert.equal(replies[0].result.protocolVersion, '2025-11-25');
+  const names = replies[1].result.tools.map(tool => tool.name);
+  for (const name of ['find_lecture', 'search_lectures', ...tools.map(tool => tool.name)]) assert.ok(names.includes(name));
+  assert.equal(JSON.parse(replies[2].result.content[0].text).length, 8);
+  assert.equal(replies[3].error.code, -32602);
+  assert.equal(JSON.parse(replies[4].result.content[0].text).fallback, true);
+  assert.match(replies[5].result.content[0].text, /Lecture 5/);
+  assert.match(replies[6].result.content[0].text, /REST/);
+  assert.equal(replies[7].result.isError, true);
+  assert.equal(replies[8].error.code, -32601);
+  assert.equal(replies[9].error.code, -32700);
+});
