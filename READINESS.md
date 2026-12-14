@@ -21,7 +21,7 @@ Pending Render and Neon setup. Run `npm run test:smoke` with the deployed URL an
 
 ## When things fail
 
-A failed database request returns a readable error. A provider failure leaves manual booking available. Render cold-start latency should be measured once the actual service exists.
+The health endpoint returns 503 when PostgreSQL cannot answer a readiness query. A failed application database request returns a readable error. A provider failure leaves manual booking available. Render cold-start latency should be measured once the actual service exists.
 
 ## UI states
 
@@ -47,6 +47,6 @@ The five tool handlers use the same services as HTTP. A valid student token is r
 
 ## Ranked gaps
 
-1. GitHub rejected the push. Deployment and live tests require repository write access and Render, Neon and provider configuration.
+1. The repository has a successful GitHub Actions run. The public URL is still absent from course.json. Verify Render, Neon and provider configuration, then run the public smoke test.
 2. The MCP client configuration should be verified on the defense machine.
 3. Exercise 5 needs a partner review and evidence of the resulting fixes.

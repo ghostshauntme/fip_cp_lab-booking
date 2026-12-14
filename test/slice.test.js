@@ -84,6 +84,27 @@ function signIn(attempt = password, account = email) {
   });
 }
 
+test('Health reports database readiness without returning database error details', async () => {
+  const ready = await request('/health');
+  assert.equal(ready.status, 200);
+  assert.deepEqual(await ready.json(), { status: 'ok' });
+
+  const unavailableApp = createApp({
+    async query() {
+      throw new Error('test database connection failed');
+    }
+  });
+  const unavailableServer = unavailableApp.listen(0, '127.0.0.1');
+  await once(unavailableServer, 'listening');
+  try {
+    const response = await fetch('http://127.0.0.1:' + unavailableServer.address().port + '/health');
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { status: 'unavailable' });
+  } finally {
+    await new Promise(resolve => unavailableServer.close(resolve));
+  }
+});
+
 test('AC-16 Anonymous visitors are redirected and cannot read the labs API', async () => {
   const page = await request('/labs', { redirect: 'manual' });
   assert.equal(page.status, 302);

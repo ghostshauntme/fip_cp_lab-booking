@@ -1,5 +1,8 @@
 export function createQueries(pool) {
   return {
+    async checkDatabase() {
+      await pool.query({ text: 'SELECT 1', query_timeout: 3000 });
+    },
     async findUser(email) {
       const { rows } = await pool.query(
         'SELECT id, password_hash FROM users WHERE email = $1', [email]

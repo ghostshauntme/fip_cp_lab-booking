@@ -34,7 +34,14 @@ export function createApp(pool, { production = false, google = null, chooseSlot 
     next();
   });
 
-  app.get('/health', (request, response) => response.json({ status: 'ok' }));
+  app.get('/health', async (request, response) => {
+    try {
+      await queries.checkDatabase();
+      return response.json({ status: 'ok' });
+    } catch {
+      return response.status(503).json({ status: 'unavailable' });
+    }
+  });
   app.get('/', (request, response) => response.redirect('/labs'));
   app.get('/login', (request, response) => response.sendFile(viewsDir + 'login.html'));
   app.get('/labs', async (request, response) => {
