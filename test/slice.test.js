@@ -235,7 +235,7 @@ test('AC-5 Only staff can add inventory and see bookings across labs', async () 
   assert.equal((await request('/api/bookings/' + booked.id, { method: 'DELETE', headers: student })).status, 204);
 });
 
-test('AC-7 Google verifies state and links only the verified matching account', async () => {
+test('AC-7 Google verifies state, links an existing account and provisions a new student', async () => {
   async function callback(identity, wrongState = false) {
     googleIdentity = identity;
     const start = await request('/auth/google', { redirect: 'manual' });
@@ -256,6 +256,16 @@ test('AC-7 Google verifies state and links only the verified matching account', 
   assert.deepEqual((await pool.query('SELECT email, google_subject FROM users WHERE google_subject IS NOT NULL')).rows,
     [{ email, google_subject: identity.sub }]);
   assert.equal((await callback({ ...identity, sub: 'other-provider-user' })).headers.get('location'), '/login?google=failed');
+  const newIdentity = { email: 'google-student@example.test', sub: 'new-provider-user', email_verified: true };
+  const registration = await callback(newIdentity);
+  assert.equal(registration.headers.get('location'), '/labs');
+  const newSession = registration.headers.getSetCookie().find(value => value.startsWith('lab_session='));
+  const student = await request('/api/session', { headers: { Cookie: newSession.split(';')[0] } });
+  assert.equal(student.status, 200);
+  assert.deepEqual(await student.json(), { role: 'student' });
+  assert.deepEqual((await pool.query(
+    'SELECT email, role, password_hash FROM users WHERE google_subject = $1', [newIdentity.sub]
+  )).rows, [{ email: newIdentity.email, role: 'student', password_hash: null }]);
 });
 
 test('AC-8 and AC-11 MCP tool calls share the student session and booking rules', async () => {

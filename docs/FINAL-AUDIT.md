@@ -11,7 +11,7 @@ PASS means the evidence supports the scope named in the row. FAIL means a known 
 | 3 | Architecture and request flow | PASS | `public/labs.js` → `src/routes/bookings.js` → `src/services/bookings.js` → `src/db/bookings.js`. |
 | 4 | Setup and environment instructions | PASS | README, environment template, and tested migrate, seed and start commands. |
 | 5 | Agent instructions match the architecture | PASS | `AGENTS.md` describes the existing browser, route, shared service, data and MCP layers. |
-| 6 | Account provision and sign-in entry points | PASS | `src/db/seed.js` provisions password accounts and the Google flow can provision a student account. No public password registration is in the approved spec. |
+| 6 | Account provision and sign-in entry points | PASS | `src/db/seed.js` provisions password accounts and the Google flow can provision a student account. No public password registration is in the approved spec. The simulated Google callback created a student with no password hash. |
 | 7 | Password sign-in and password storage | PASS | AC-6 and AC-17 passed. The password derives a salted scrypt hash. A wrong password creates no session. |
 | 8 | Google callback and linking | PASS | AC-7 and provider unit tests passed using fakes. State, PKCE, audience and verified email were checked. |
 | 9 | Live Google sign-in | NOT VERIFIED | Requires a deployed URL and a Google test account. |
@@ -31,9 +31,9 @@ PASS means the evidence supports the scope named in the row. FAIL means a known 
 | 23 | Responsive 380, 768 and 1280 px | PASS | Chromium AC-12 checked the sign-in and workspace widths. |
 | 24 | Keyboard navigation and contrast | PASS | The Chromium test used Tab and Enter and checked the visible outline and core text ratios. Live keyboard walkthrough remains pending. |
 | 25 | Four UI states | PASS | Chromium checked availability and suggestion states and booking feedback. See `docs/UI.md` for the tested cases. |
-| 26 | Acceptance criteria traceability | PASS | AC-1 through AC-18 have named tests. AC-15 is a separate smoke test and its live run is pending. |
-| 27 | Overall and service coverage | PASS | Node 26.14.0, disposable PostgreSQL and local Chrome. 20 tests passed. c8 reported 85.85% lines and 83.59% branches. The service command reported 100% lines. |
-| 28 | GitHub Actions | PASS | The audited base commit passed the Test workflow. The proposed branch has its own Actions runs. |
+| 26 | Acceptance criteria traceability | PASS | AC-1 through AC-18 have named tests. AC-15 passed against a local production-mode process and disposable PostgreSQL. Its public run is pending. |
+| 27 | Overall and service coverage | PASS | Node 26.14.0, disposable PostgreSQL and local Chrome. 20 tests passed. c8 reported 85.85% lines and 83.54% branches. The service command reported 100% lines. |
+| 28 | GitHub Actions | PASS | The audited base commit passed the Test workflow. See the draft pull request for validation of the proposed branch. |
 | 29 | Render, Neon and public smoke test | FAIL | `course.json` has no live URL. The public deployment, hosted database, and AC-15 remain unverified. |
 | 30 | Final course gate and defence | FAIL | Exercise 5 is tracked separately. The original Exercise 4 checker also does not recognize c8's existing `--lines=80` threshold syntax. Student-authored defence notes, live verification and official checklist reconciliation are pending. |
 
@@ -61,4 +61,3 @@ The audited base CI run is recorded here: [GitHub Actions](https://github.com/gh
 3. Configure Google and Gemini in the deployment environment. Use the exact Google callback at `/auth/google/callback` on the verified domain. Keep secrets in provider and CI settings.
 4. Apply migrations and provision a dedicated test account without adding account passwords to Git. Run `npm run test:smoke` with that account, then perform the Google, Gemini and keyboard walkthrough.
 5. Finish the separate Lab 5 handover and the student-authored defence notes. Run the final course check and submit from the student account.
-
