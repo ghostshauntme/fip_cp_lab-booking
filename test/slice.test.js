@@ -312,6 +312,13 @@ test('AC-12 and AC-13 Chromium checks keyboard flow, width, contrast and status 
     await page.keyboard.type('incorrect-password');
     await page.keyboard.press('Enter');
     await page.getByText('The email or password is incorrect.').waitFor();
+    const signInRoute = '**/api/session';
+    await page.route(signInRoute, route => route.fulfill({
+      status: 502, contentType: 'text/html', body: '<h1>Bad Gateway</h1>'
+    }));
+    await page.getByRole('button', { name: 'Sign in' }).press('Enter');
+    await page.getByText('Sign-in is temporarily unavailable. Try again.').waitFor();
+    await page.unroute(signInRoute);
     const loginCoverage = process.env.NODE_V8_COVERAGE ? await page.coverage.stopJSCoverage() : [];
     if (process.env.NODE_V8_COVERAGE) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     await page.getByLabel('Password').fill(password);
@@ -343,6 +350,13 @@ test('AC-12 and AC-13 Chromium checks keyboard flow, width, contrast and status 
     }));
     await controls.getByRole('button').press('Enter');
     await page.getByText('Availability is temporarily unavailable.').waitFor();
+
+    await page.unroute('**/api/labs/1/slots?*');
+    await page.route('**/api/labs/1/slots?*', route => route.fulfill({
+      status: 503, contentType: 'text/html', body: '<h1>Service Unavailable</h1>'
+    }));
+    await controls.getByRole('button').press('Enter');
+    await page.getByText('The service is temporarily unavailable. Try again.').waitFor();
 
     const contrast = await page.evaluate(() => {
       function luminance(value) {
