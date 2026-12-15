@@ -20,8 +20,12 @@ async function api(path, method = 'GET', body) {
   const response = await fetch(path, options);
   if (response.status === 401) window.location.replace('/login');
   if (response.status === 204) return;
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || data === null) {
+    throw new Error(typeof data?.message === 'string' && data.message.trim()
+      ? data.message
+      : 'The service is temporarily unavailable. Try again.');
+  }
   return data;
 }
 

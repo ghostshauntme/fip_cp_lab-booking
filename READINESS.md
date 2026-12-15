@@ -2,7 +2,7 @@
 
 ## Live URL
 
-Pending Render and Neon setup. Run `npm run test:smoke` with the deployed URL and a dedicated test account. How I checked: ran the same smoke test against the local production entry point and PostgreSQL.
+The [existing Render service](https://fip-cp-lab-booking.onrender.com) is configured in `course.json`. How I checked: Render reports a live build from `main` at `d43b97a`. The HTTPS checks from the review environment could not reach Render. Run `npm run test:smoke` with that public URL and a dedicated test account to verify the hosted database-backed flow.
 
 ## Environment variables
 
@@ -21,7 +21,7 @@ Pending Render and Neon setup. Run `npm run test:smoke` with the deployed URL an
 
 ## When things fail
 
-A failed database request returns a readable error. A provider failure leaves manual booking available. Render cold-start latency should be measured once the actual service exists.
+The health endpoint returns 503 when PostgreSQL cannot answer a readiness query. A failed application database request returns a readable error. A provider failure leaves manual booking available. Render cold-start latency should be measured once the actual service exists.
 
 ## UI states
 
@@ -47,6 +47,14 @@ The five tool handlers use the same services as HTTP. A valid student token is r
 
 ## Ranked gaps
 
-1. GitHub rejected the push. Deployment and live tests require repository write access and Render, Neon and provider configuration.
+1. Public smoke, a real Google callback, and a real Gemini request are pending. The current Render deployment predates the database-aware health route, and the HTTP health check path is unset.
 2. The MCP client configuration should be verified on the defense machine.
-3. Exercise 5 needs a partner review and evidence of the resulting fixes.
+
+## Manual provider verification
+
+Use the existing Render service and a dedicated demo account. Keep provider credentials in Render's environment settings.
+
+1. In Google Cloud, check that the authorised redirect URI is `https://fip-cp-lab-booking.onrender.com/auth/google/callback`. In Render, check that `APP_BASE_URL` is `https://fip-cp-lab-booking.onrender.com` and the Google client ID and secret are configured. If Google is in Testing, add the demo Google account as a test user.
+2. Open [the sign-in page](https://fip-cp-lab-booking.onrender.com/login) in a private window. If checking account linking, sign in with the dedicated password account first and note its bookings. Sign out. Select Google sign-in with the same verified email. Expect the workspace and the same bookings. If using a new verified email instead, expect a student account without staff controls. Record the result without tokens, credentials or personal data.
+3. For Gemini, confirm `GEMINI_API_KEY` and `GEMINI_MODEL` are set privately. Sign in, choose a lab and a future weekday, and click Show slots. Choose a day with free slots. Enter a short prompt such as “Find a slot after 14:00” and submit. The model path shows “Suggested slot ready.” No booking is created until Book is pressed. A banner beginning “Gemini could not suggest a slot” indicates the fallback path.
+4. Check no-key fallback locally against disposable PostgreSQL. Start the app without `GEMINI_API_KEY`, then repeat the same request. Expect the fallback banner and an available slot. Leave the live service settings in place.

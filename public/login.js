@@ -15,7 +15,12 @@ form.addEventListener('submit', async event => {
         password: document.querySelector('#password').value
       })
     });
-    if (!response.ok) throw new Error((await response.json()).message);
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+      throw new Error(typeof error?.message === 'string' && error.message.trim()
+        ? error.message
+        : 'Sign-in is temporarily unavailable. Try again.');
+    }
     status.textContent = 'Signed in. Opening the lab list…';
     window.location.assign('/labs');
   } catch (error) {

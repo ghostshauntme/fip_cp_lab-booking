@@ -84,6 +84,27 @@ function signIn(attempt = password, account = email) {
   });
 }
 
+test('Health reports database readiness without returning database error details', async () => {
+  const ready = await request('/health');
+  assert.equal(ready.status, 200);
+  assert.deepEqual(await ready.json(), { status: 'ok' });
+
+  const unavailableApp = createApp({
+    async query() {
+      throw new Error('test database connection failed');
+    }
+  });
+  const unavailableServer = unavailableApp.listen(0, '127.0.0.1');
+  await once(unavailableServer, 'listening');
+  try {
+    const response = await fetch('http://127.0.0.1:' + unavailableServer.address().port + '/health');
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { status: 'unavailable' });
+  } finally {
+    await new Promise(resolve => unavailableServer.close(resolve));
+  }
+});
+
 test('AC-16 Anonymous visitors are redirected and cannot read the labs API', async () => {
   const page = await request('/labs', { redirect: 'manual' });
   assert.equal(page.status, 302);
@@ -214,7 +235,7 @@ test('AC-5 Only staff can add inventory and see bookings across labs', async () 
   assert.equal((await request('/api/bookings/' + booked.id, { method: 'DELETE', headers: student })).status, 204);
 });
 
-test('AC-7 Google verifies state and links only the verified matching account', async () => {
+test('AC-7 Google verifies state, links an existing account and provisions a new student', async () => {
   async function callback(identity, wrongState = false) {
     googleIdentity = identity;
     const start = await request('/auth/google', { redirect: 'manual' });
@@ -235,6 +256,16 @@ test('AC-7 Google verifies state and links only the verified matching account', 
   assert.deepEqual((await pool.query('SELECT email, google_subject FROM users WHERE google_subject IS NOT NULL')).rows,
     [{ email, google_subject: identity.sub }]);
   assert.equal((await callback({ ...identity, sub: 'other-provider-user' })).headers.get('location'), '/login?google=failed');
+  const newIdentity = { email: 'google-student@example.test', sub: 'new-provider-user', email_verified: true };
+  const registration = await callback(newIdentity);
+  assert.equal(registration.headers.get('location'), '/labs');
+  const newSession = registration.headers.getSetCookie().find(value => value.startsWith('lab_session='));
+  const student = await request('/api/session', { headers: { Cookie: newSession.split(';')[0] } });
+  assert.equal(student.status, 200);
+  assert.deepEqual(await student.json(), { role: 'student' });
+  assert.deepEqual((await pool.query(
+    'SELECT email, role, password_hash FROM users WHERE google_subject = $1', [newIdentity.sub]
+  )).rows, [{ email: newIdentity.email, role: 'student', password_hash: null }]);
 });
 
 test('AC-8 and AC-11 MCP tool calls share the student session and booking rules', async () => {
@@ -281,6 +312,13 @@ test('AC-12 and AC-13 Chromium checks keyboard flow, width, contrast and status 
     await page.keyboard.type('incorrect-password');
     await page.keyboard.press('Enter');
     await page.getByText('The email or password is incorrect.').waitFor();
+    const signInRoute = '**/api/session';
+    await page.route(signInRoute, route => route.fulfill({
+      status: 502, contentType: 'text/html', body: '<h1>Bad Gateway</h1>'
+    }));
+    await page.getByRole('button', { name: 'Sign in' }).press('Enter');
+    await page.getByText('Sign-in is temporarily unavailable. Try again.').waitFor();
+    await page.unroute(signInRoute);
     const loginCoverage = process.env.NODE_V8_COVERAGE ? await page.coverage.stopJSCoverage() : [];
     if (process.env.NODE_V8_COVERAGE) await page.coverage.startJSCoverage({ resetOnNavigation: false });
     await page.getByLabel('Password').fill(password);
@@ -312,6 +350,13 @@ test('AC-12 and AC-13 Chromium checks keyboard flow, width, contrast and status 
     }));
     await controls.getByRole('button').press('Enter');
     await page.getByText('Availability is temporarily unavailable.').waitFor();
+
+    await page.unroute('**/api/labs/1/slots?*');
+    await page.route('**/api/labs/1/slots?*', route => route.fulfill({
+      status: 503, contentType: 'text/html', body: '<h1>Service Unavailable</h1>'
+    }));
+    await controls.getByRole('button').press('Enter');
+    await page.getByText('The service is temporarily unavailable. Try again.').waitFor();
 
     const contrast = await page.evaluate(() => {
       function luminance(value) {

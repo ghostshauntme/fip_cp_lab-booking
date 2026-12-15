@@ -35,18 +35,69 @@ test('AC-10 Missing, invalid, failed, timed-out and stale picks use available fa
   assert.deepEqual(await empty(user, input), { slot: null, fallback: false });
 });
 
-test('The Gemini HTTP client sends only the selected inputs and reads the returned choice', async t => {
+test('The Gemini HTTP client logs safe outcomes and returns its choice without changing fallback', async t => {
   const { geminiClient } = await import('../src/services/suggestions.js');
-  const fetch = t.mock.method(globalThis, 'fetch', async (url, request) => {
+  const model = 'gemini-test';
+  const key = 'private-test-key';
+  const request = { ...input, request: 'Private prompt', candidates: [{ id: 1 }] };
+  const log = t.mock.method(console, 'warn', () => {});
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.match(url, /generativelanguage\.googleapis\.com/);
-    assert.deepEqual(JSON.parse(JSON.parse(request.body).contents[0].parts[0].text), input);
+    assert.deepEqual(JSON.parse(JSON.parse(options.body).contents[0].parts[0].text), request);
     return Response.json({ candidates: [{ content: { parts: [{ text: '1' }] } }] });
   });
-  assert.equal(geminiClient({}), null);
-  const choose = geminiClient({ key: 'test-key', model: 'test-model' });
-  assert.equal(await choose(input), '1');
-  fetch.mock.mockImplementation(async () => new Response(null, { status: 429 }));
-  await assert.rejects(choose(input), /Gemini request failed/);
+  function checkLog(category, httpStatus, expectedModel = model) {
+    const [label, payload] = log.mock.calls.at(-1).arguments;
+    const { durationMs, ...entry } = JSON.parse(payload);
+    assert.equal(label, 'Gemini:');
+    assert.deepEqual(entry, { model: expectedModel, category, httpStatus });
+    assert.ok(Number.isInteger(durationMs) && durationMs >= 0);
+  }
+
+  assert.equal(geminiClient({ model }), null);
+  checkLog('missing_configuration', null);
+  const choose = geminiClient({ key, model });
+  assert.equal(await choose(request), '1');
+  checkLog('success', 200);
+
+  for (const [status, reason, category] of [
+    [400, 'API_KEY_INVALID', 'invalid_credentials'],
+    [403, 'OTHER', 'permission_denied'],
+    [404, 'OTHER', 'model_unavailable'],
+    [429, 'OTHER', 'quota_or_rate_limit'],
+    [504, 'OTHER', 'timeout'],
+    [503, 'OTHER', 'provider_error']
+  ]) {
+    fetch.mock.mockImplementation(async () => Response.json({
+      error: { message: key, details: [{ reason }] }
+    }, { status }));
+    await assert.rejects(choose(request), /Gemini request failed/);
+    checkLog(category, status);
+  }
+
+  const bookings = { listFreeSlots: async () => [first, second] };
+  fetch.mock.mockImplementation(async () => Response.json({
+    candidates: [{ content: { parts: [{ text: '99' }] } }]
+  }));
+  assert.deepEqual(await createSuggestionService(bookings, choose)(user, input),
+    { slot: first, fallback: true });
+  checkLog('invalid_response', 200);
+
+  let finishTimeoutLog;
+  const timeoutLogged = new Promise(resolve => { finishTimeoutLog = resolve; });
+  log.mock.mockImplementation((label, entry) => {
+    if (JSON.parse(entry).category === 'timeout') finishTimeoutLog();
+  });
+  fetch.mock.mockImplementation(async (url, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  }));
+  assert.deepEqual(await createSuggestionService(bookings, choose, 5)(user, input),
+    { slot: first, fallback: true });
+  await timeoutLogged;
+  checkLog('timeout', null);
+
+  const entries = JSON.stringify(log.mock.calls.map(call => call.arguments));
+  assert.ok(!entries.includes(key) && !entries.includes(request.request));
 });
 
 test('The Google provider requests email and uses S256 PKCE without exposing the secret', async () => {

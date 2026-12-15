@@ -15,7 +15,8 @@ Run these commands from the repository root. Use `npm run --silent mcp` for MCP 
 | `npm run seed` | Add local demo labs, workstations and provisioned users. |
 | `npm start` | Run Express locally or on Render. |
 | `npm test` | Run automated tests using an isolated test database. |
-| `npm run test:coverage` | Run automated tests and report application coverage. |
+| `npm run coverage` | Run the automated suite and enforce at least 80% application line coverage. |
+| `npm run coverage:services` | Run the automated suite and enforce 100% service line coverage. |
 | `npm run test:smoke` | Verify a configured live deployment using a dedicated test account. |
 | `npm run mcp` | Start the adapted Exercise 1 server with an ordinary user session. |
 | `node checks/ex2.mjs` | Run the course self-check after the course starter files are available. |
