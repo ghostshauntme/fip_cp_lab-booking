@@ -1,23 +1,66 @@
 import { ServiceError } from './bookings.js';
 
+function candidateIndex(reply) {
+  const selected = typeof reply === 'string' ? reply.trim() : '';
+  return /^[1-9]\d*$/.test(selected) ? Number(selected) - 1 : -1;
+}
+
+function providerError(status, body) {
+  const details = body?.error?.details;
+  const invalidKey = Array.isArray(details) && details.some(detail => detail?.reason === 'API_KEY_INVALID');
+  if (status === 401 || invalidKey) return 'invalid_credentials';
+  if (status === 404) return 'model_unavailable';
+  if (status === 429) return 'quota_or_rate_limit';
+  if (status === 504) return 'timeout';
+  if (status === 403) return 'permission_denied';
+  return 'provider_error';
+}
+
+function logGemini(model, category, httpStatus, durationMs) {
+  console.warn('Gemini:', JSON.stringify({ model, category, httpStatus, durationMs }));
+}
+
 export function geminiClient({ key, model }) {
-  if (!key || !model) return null;
+  const loggedModel = model !== key && /^gemini-[a-z0-9][a-z0-9.-]{0,62}$/.test(model) ? model : null;
+  if (!key || !model) {
+    logGemini(loggedModel, 'missing_configuration', null, 0);
+    return null;
+  }
+
   return async (input, signal) => {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/'
-      + encodeURIComponent(model) + ':generateContent';
-    const response = await fetch(url, {
-      method: 'POST',
-      signal,
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Choose one candidate matching the request. Return only its numeric id.' }] },
-        contents: [{ parts: [{ text: JSON.stringify(input) }] }],
-        generationConfig: { maxOutputTokens: 32, temperature: 0 }
-      })
-    });
-    if (!response.ok) throw new Error('Gemini request failed.');
-    const data = await response.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text;
+    const started = performance.now();
+    let httpStatus = null;
+    let category = 'network_error';
+    try {
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/'
+        + encodeURIComponent(model) + ':generateContent';
+      const response = await fetch(url, {
+        method: 'POST',
+        signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: 'Choose one candidate matching the request. Return only its numeric id.' }] },
+          contents: [{ parts: [{ text: JSON.stringify(input) }] }],
+          generationConfig: { maxOutputTokens: 32, temperature: 0 }
+        })
+      });
+      httpStatus = response.status;
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        category = providerError(httpStatus, body);
+        throw new Error('Gemini request failed.');
+      }
+      category = 'invalid_response';
+      const data = await response.json();
+      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (input.candidates?.[candidateIndex(reply)]) category = 'success';
+      return reply;
+    } catch (error) {
+      if (signal?.aborted) category = 'timeout';
+      throw error;
+    } finally {
+      logGemini(loggedModel, category, httpStatus, Math.round(performance.now() - started));
+    }
   };
 }
 
@@ -45,8 +88,7 @@ export function createSuggestionService(bookings, choose, timeoutMs = 5000) {
           request: request.trim(),
           candidates: candidates.map((slot, index) => ({ id: index + 1, start: slot.slot_start, label: slot.label }))
         }, abort.signal), deadline]);
-        const selected = typeof reply === 'string' ? reply.trim() : '';
-        if (/^[1-9]\d*$/.test(selected)) picked = candidates[Number(selected) - 1];
+        picked = candidates[candidateIndex(reply)];
       } catch {
         // The deterministic choice below keeps availability usable during provider failures.
       } finally {
