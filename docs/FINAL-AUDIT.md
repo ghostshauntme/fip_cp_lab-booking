@@ -10,13 +10,13 @@ PASS means the cited evidence supports the requirement. FAIL means the current e
 | 2 | At least three entities and one many-to-many relation | PASS | Users, labs, workstations and bookings. `migrations/002_booking.sql` relates users and workstations through bookings. |
 | 3 | REST API between frontend and backend | PASS | `public/labs.js` uses Fetch against resources implemented by `src/app.js` and `src/routes/bookings.js`. |
 | 4 | Numbered migration for every schema change | PASS | `migrations/001_initial.sql` and `002_booking.sql`. Fresh schema and repeat application were tested in PostgreSQL. |
-| 5 | Working public URL on defence day | NOT VERIFIED | Render lists a live deployment at `d43b97a`. Public HTTPS requests from the audit environment failed to connect. An ordinary browser and authenticated read are pending. |
+| 5 | Working public URL on defence day | PASS | Render reports the application release live at `9bf6089`. The student confirmed signing in, loading laboratories, creating a booking and cancelling it on the public site. Recheck availability on defence day. |
 | 6 | No committed secrets | PASS | The environment template uses configuration placeholders. A targeted scan of diffs for all eight listed main commits found no unclassified matches for common Google or GitHub token patterns, private-key headers or credential-bearing PostgreSQL URLs. The PR contains code, tests and documentation. |
 | 7 | Local email/password sign-in with hashed password | PASS | `src/services/auth.js` uses salted scrypt. AC-6 and AC-17 passed against PostgreSQL. |
-| 8 | Sign-in through at least one social provider | NOT VERIFIED | Google flow, PKCE and token verification passed with fakes. A real Google sign-in on Render is pending. |
+| 8 | Sign-in through at least one social provider | PASS | The student confirmed a successful live Google sign-in on Render. The automated suite separately checks callback state and provider claims using fakes. |
 | 9 | Same session and one account, linked only by verified email | PASS | Both sign-in flows use the shared session issuing logic. AC-7 checks verified linking, refusals and provisioning. `src/db/queries.js` preserves established linkage. |
 | 10 | Ownership authorization in the service layer | PASS | `src/services/bookings.js` checks ownership before cancellation. AC-4 verifies a second user is refused and the owner can cancel. |
-| 11 | A model feature with choice and rationale in SPEC | PASS | SPEC documents Gemini Flash-Lite for selecting a candidate from a bounded list. Local fake-provider tests exercise the feature. A live provider call remains pending. |
+| 11 | A model feature with choice and rationale in SPEC | PASS | SPEC explains Gemini Flash-Lite for selecting a candidate from a bounded list. The local suite uses a fake provider. The student confirmed a successful live recommendation. |
 | 12 | Model call outside the HTTP layer | PASS | `src/services/suggestions.js` owns the provider client. HTTP and MCP invoke the suggestion service. |
 | 13 | Timeout and fallback for missing key, failure or throttling | PASS | The five-second timer aborts the provider call. AC-10 tests missing client, timeout, invalid and failed replies and stale selection. Chromium exercises the no-key UI. Provider HTTP errors use the same fallback path. |
 | 14 | Model output validated before user sees it | PASS | The service accepts only a candidate index and rechecks the slot against current availability. AC-9 and AC-10 passed. |
@@ -29,13 +29,13 @@ PASS means the cited evidence supports the requirement. FAIL means the current e
 | 21 | Colour, spacing, type and radius use design tokens | PASS | Named CSS custom properties in `public/style.css` provide the theme colours, spacing scale, font family and corner radius. |
 | 22 | No horizontal scrolling at 380, 768 and 1280 pixels | PASS | AC-12 checked the sign-in and lab views with Playwright/Chromium at all three widths. |
 | 23 | Loading, empty, error and success states with readable errors | PASS | Sign-in has an initial empty form, pending status, errors and success redirect. The lab workspace has pending, empty, error and success messages. AC-13 now covers both JSON errors and HTML gateway failures. |
-| 24 | Complete main flow by keyboard with visible focus | NOT VERIFIED | Chromium checked keyboard sign-in, visible focus, and Enter activation for booking and cancellation. The test sets lab and date via Playwright. A continuous keyboard-only tour including both selections is pending. |
+| 24 | Complete main flow by keyboard with visible focus | PASS | The student confirmed completing the main flow on the deployed site using the keyboard with visible focus. The Chromium suite independently checks keyboard sign-in and key activation for booking and cancellation. |
 | 25 | Text contrast at least 4.5:1 measured with a named tool | PASS | The Playwright/Chromium test reads computed colours and applies the WCAG relative luminance formula to core text, link and button pairs. |
-| 26 | Model UI shows pending and failure | PASS | AC-13 checks “Finding a suggestion…” and the no-key fallback message in Chromium. |
+| 26 | Model UI shows pending and failure | PASS | Chromium checks the pending and no-key fallback messages. The student confirmed that fallback also worked on the deployed site. The precise live failure mode was not recorded. |
 | 27 | Current SPEC.md and AGENTS.md at root with required contents | PASS | SPEC contains goals, non-goals, constraints, auth, model, UI, MCP, architecture and criteria. AGENTS contains commands, layers and the permission and prohibition lists. |
-| 28 | Each acceptance criterion has an ID in a test title | PASS | AC-1 through AC-18 have named tests. AC-15 is the separate smoke test, which passed locally. The public run is pending. |
-| 29 | At least 80% overall automated coverage from one command | PASS | `npm run coverage` ran 20 tests with no skips and measured 85.63% lines and 83.79% branches. The separate service gate measured 100% lines. |
-| 30 | Student can explain the technology, principle and file | NOT VERIFIED | Code and evidence are available for rehearsal. Only the student walkthrough and defence can establish this requirement. |
+| 28 | Each acceptance criterion has an ID in a test title | PASS | AC-1 through AC-18 have named tests. AC-15 passed against a local production-mode instance. The student manually confirmed password sign-in and the lab list on Render. The standalone public smoke command was not run as part of this audit. |
+| 29 | At least 80% overall automated coverage from one command | PASS | The last recorded local run of `npm run coverage` passed 20 tests and measured 86.10% lines. Service line coverage was 100%. The merged application commit passed both coverage gates in GitHub Actions. |
+| 30 | Student can explain the technology, principle and file | NOT VERIFIED | The student confirmed the live workflow. An oral walkthrough of the technology choices, source files and decisions remains to be demonstrated. |
 
 ## Defence rehearsal
 
@@ -45,12 +45,13 @@ Practise answers in three parts: principle, file, decision. Open `src/routes/boo
 
 ## Release and live verification
 
-1. Review the draft PR and ensure GitHub Actions passed on the latest commit. Mark it ready and merge into main when approved.
-2. In the existing Render service, wait for the deployment of the new main commit to show Live and verify the SHA. Set the HTTP health check to `/health` on this service.
-3. Open the public application in a fresh browser. Run the authenticated smoke test with a dedicated account and confirm that the lab list loads from hosted PostgreSQL. Book and cancel a test slot.
-4. Verify live Google sign-in and one real Gemini response using `READINESS.md`. Complete the keyboard-only tour and record what the student personally checked.
-5. Check topic registration and submit the course project for examiner review in My course. Admission and the defence are separate from implementation verification.
+- PR #2 was merged into main as `9bf6089a52414f44206ea5ec18fdab3699a4e320`. The [GitHub Actions run](https://github.com/ghostshauntme/fip_cp_lab-booking/actions/runs/49470011002) passed for that application release.
+- Render reports deployment `dep-dcgcri0ae00c73drvohg` live at the same commit, completed on 15 December 2026 at 05:19 UTC. [Public application](https://fip-cp-lab-booking.onrender.com)
+- The student confirmed live password and Google sign-in, loading the lab list, booking and cancellation, a successful Gemini recommendation, working fallback, and a keyboard-only main flow with visible focus.
+- Live account linking with the same email, individual provider failure modes, and the standalone public smoke command were not separately verified in this audit. Account linking and failure cases are covered by local automated tests. The Render HTTP health check path was unset when inspected.
 
-Render currently reports deploy `dep-dc72eogn74is73ecm510` live at `d43b97af5ed5aa229b95ba2e022d6e2dd56458a9`. Auto-deploy watches main. The HTTP health check path is unset. Filtered error logs returned no entries in the last seven days. The audit environment could not establish an HTTPS connection to the public endpoint. The deployed commit's health response does not itself query the database. The PR adds that check.
+## Before submission
 
-The course project is locally verified for its core booking flow. Public verification and the student defence checks remain open.
+1. Rehearse the five-minute demo and answer the defence questions in your own words. Open the source files and explain the principle, the code and the decision for each example.
+2. On defence day, open the public URL early and confirm the demo account can sign in and read the labs. Keep the existing fallback ready to demonstrate.
+3. Confirm the topic and repository link in My course and submit Lab Booking for examiner review. Admission remains an examiner decision.
