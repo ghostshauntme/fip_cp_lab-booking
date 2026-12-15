@@ -49,7 +49,6 @@ The five tool handlers use the same services as HTTP. A valid student token is r
 
 1. Public smoke, a real Google callback, and a real Gemini request are pending. The current Render deployment predates the database-aware health route, and the HTTP health check path is unset.
 2. The MCP client configuration should be verified on the defense machine.
-3. Exercise 5 needs a partner review and evidence of the resulting fixes.
 
 ## Manual provider verification
 

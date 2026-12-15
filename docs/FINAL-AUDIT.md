@@ -1,6 +1,6 @@
 # Lab Booking final delivery audit
 
-This 30-point working matrix follows the repository specification, course self-checks and the requested audit scope. The official project and defence pages could not be retrieved during this audit. The original course checklist is required to map and verify its exact 30 items.
+This provisional 30-point matrix assesses Lab Booking as a standalone course project using the repository specification and available evidence. Laboratory results are outside this assessment. The official project and defence pages could not be retrieved during this audit. The original course checklist is required to map and verify its exact 30 items.
 
 PASS means the evidence supports the scope named in the row. FAIL means a known requirement or check remains unmet. NOT VERIFIED means a live, manual or external check was unavailable.
 
@@ -26,7 +26,7 @@ PASS means the evidence supports the scope named in the row. FAIL means a known 
 | 18 | Validation of model output | PASS | AC-9 and AC-10 verify trusted candidate resolution, invalid replies and current availability. |
 | 19 | Timeout and no-key fallback | PASS | Fake-provider tests cover timeout and provider failure. Chromium exercised no-key fallback. |
 | 20 | Live Gemini call | NOT VERIFIED | Requires private Render configuration and a permitted manual model call. |
-| 21 | MCP stdio protocol | PASS | Exercise 1 checker passed 12/12. AC-11 exercised the actual JSON-RPC subprocess against PostgreSQL. |
+| 21 | MCP stdio protocol | PASS | AC-11 exercised the actual JSON-RPC subprocess against PostgreSQL and verified authenticated tool discovery and booking operations. |
 | 22 | Shared MCP services and caller identity | PASS | `src/mcp/tools.js` uses the HTTP service factories and requires a student session. AC-8 and AC-11 passed. |
 | 23 | Responsive 380, 768 and 1280 px | PASS | Chromium AC-12 checked the sign-in and workspace widths. |
 | 24 | Keyboard navigation and contrast | PASS | The Chromium test used Tab and Enter and checked the visible outline and core text ratios. Live keyboard walkthrough remains pending. |
@@ -35,7 +35,7 @@ PASS means the evidence supports the scope named in the row. FAIL means a known 
 | 27 | Overall and service coverage | PASS | Node 26.14.0, disposable PostgreSQL and local Chrome. 20 tests passed. c8 reported 85.85% lines and 83.54% branches. The service command reported 100% lines. |
 | 28 | GitHub Actions | PASS | The audited base commit passed the Test workflow. See the draft pull request for validation of the proposed branch. |
 | 29 | Render, Neon and public smoke test | NOT VERIFIED | Render lists a live deployment from main at `d43b97a`. The branch records [the public URL](https://fip-cp-lab-booking.onrender.com). The review environment could not reach the public endpoints. Neon and AC-15 still need an authenticated live check. |
-| 30 | Final course gate and defence | FAIL | Exercise 5 is tracked separately. The original Exercise 4 checker also does not recognize c8's existing `--lines=80` threshold syntax. Student-authored defence notes, live verification and official checklist reconciliation are pending. |
+| 30 | Defence readiness | NOT VERIFIED | The repository contains student defence notes. The official Defence document was unavailable, and a live walkthrough and student rehearsal remain pending. |
 
 ## Verification commands
 
@@ -60,12 +60,15 @@ The audited base CI run is recorded here: [GitHub Actions](https://github.com/gh
 2. Open the public URL recorded in `course.json` from an ordinary browser. Verify the app against the existing hosted database with the public smoke test.
 3. Configure Google and Gemini in the deployment environment. Use the exact Google callback at `/auth/google/callback` on the verified domain. Keep secrets in provider and CI settings.
 4. Apply migrations and provision a dedicated test account without adding account passwords to Git. Run `npm run test:smoke` with that account, then perform the Google, Gemini and keyboard walkthrough.
-5. Finish the separate Lab 5 handover and the student-authored defence notes. Run the final course check and submit from the student account.
+5. Rehearse the live walkthrough and verify the student-authored defence notes against the official Defence document. Submit the course project from the student account.
 
 ## Existing Render deployment
 
 As of 15 December 2026, My Workspace lists `fip_cp_lab-booking` as active and connected to the repository's `main` branch. Deploy `dep-dc72eogn74is73ecm510` is live at `d43b97af5ed5aa229b95ba2e022d6e2dd56458a9`. Auto-deploy is configured on commits. The HTTP health check path is unset. Filtered app and HTTP error log queries returned no entries for the previous seven days. The local review environment could not reach the public URL, so this evidence does not establish a successful database connection.
 
-## Exercise 4 coverage check
+## Release checklist
 
-The existing coverage command runs c8 with `--check-coverage --lines=80` and includes application and browser JavaScript. GitHub Actions invokes it. The course check recognizes percentage flags for the native Node runner and Python coverage tools, but its percentage extraction omits the c8 flag. The local suite and its coverage gates passed. The checker was left unchanged. With the verified Render URL in `course.json`, the local Exercise 4 structure and URL run reported 30/33. The remaining items were c8 percentage recognition and two failed network fetches from the review environment.
+1. Review the pull request and wait for GitHub Actions to pass on its latest commit. Mark it ready for review, then merge into `main` when approved.
+2. In Render, open the existing Lab Booking service. Wait for the deployment of the new `main` commit to be live. Confirm the commit SHA in the service's Deploys view.
+3. Set the HTTP health check path to `/health` on the existing service and wait for the settings deployment. Open the public health endpoint, then sign in with a dedicated test account and verify that the lab list loads from hosted PostgreSQL.
+4. Book and cancel a test slot and verify the Google and Gemini scenarios in `READINESS.md`. Rehearse the same workflow before the defence.
