@@ -34,7 +34,7 @@ PASS means the evidence supports the scope named in the row. FAIL means a known 
 | 26 | Acceptance criteria traceability | PASS | AC-1 through AC-18 have named tests. AC-15 passed against a local production-mode process and disposable PostgreSQL. Its public run is pending. |
 | 27 | Overall and service coverage | PASS | Node 26.14.0, disposable PostgreSQL and local Chrome. 20 tests passed. c8 reported 85.85% lines and 83.54% branches. The service command reported 100% lines. |
 | 28 | GitHub Actions | PASS | The audited base commit passed the Test workflow. See the draft pull request for validation of the proposed branch. |
-| 29 | Render, Neon and public smoke test | FAIL | `course.json` has no live URL. The public deployment, hosted database, and AC-15 remain unverified. |
+| 29 | Render, Neon and public smoke test | NOT VERIFIED | Render lists a live deployment from main at `d43b97a`. The branch records [the public URL](https://fip-cp-lab-booking.onrender.com). The review environment could not reach the public endpoints. Neon and AC-15 still need an authenticated live check. |
 | 30 | Final course gate and defence | FAIL | Exercise 5 is tracked separately. The original Exercise 4 checker also does not recognize c8's existing `--lines=80` threshold syntax. Student-authored defence notes, live verification and official checklist reconciliation are pending. |
 
 ## Verification commands
@@ -57,7 +57,15 @@ The audited base CI run is recorded here: [GitHub Actions](https://github.com/gh
 ## External verification still needed
 
 1. Obtain the exact official Project and Defence checklist text and reconcile the rows above.
-2. Confirm the Render workspace and service, the intended Neon database and the public URL. Set the verified URL in `course.json`.
+2. Open the public URL recorded in `course.json` from an ordinary browser. Verify the app against the existing hosted database with the public smoke test.
 3. Configure Google and Gemini in the deployment environment. Use the exact Google callback at `/auth/google/callback` on the verified domain. Keep secrets in provider and CI settings.
 4. Apply migrations and provision a dedicated test account without adding account passwords to Git. Run `npm run test:smoke` with that account, then perform the Google, Gemini and keyboard walkthrough.
 5. Finish the separate Lab 5 handover and the student-authored defence notes. Run the final course check and submit from the student account.
+
+## Existing Render deployment
+
+As of 15 December 2026, My Workspace lists `fip_cp_lab-booking` as active and connected to the repository's `main` branch. Deploy `dep-dc72eogn74is73ecm510` is live at `d43b97af5ed5aa229b95ba2e022d6e2dd56458a9`. Auto-deploy is configured on commits. The HTTP health check path is unset. Filtered app and HTTP error log queries returned no entries for the previous seven days. The local review environment could not reach the public URL, so this evidence does not establish a successful database connection.
+
+## Exercise 4 coverage check
+
+The existing coverage command runs c8 with `--check-coverage --lines=80` and includes application and browser JavaScript. GitHub Actions invokes it. The course check recognizes percentage flags for the native Node runner and Python coverage tools, but its percentage extraction omits the c8 flag. The local suite and its coverage gates passed. The checker was left unchanged. With the verified Render URL in `course.json`, the local Exercise 4 structure and URL run reported 30/33. The remaining items were c8 percentage recognition and two failed network fetches from the review environment.
